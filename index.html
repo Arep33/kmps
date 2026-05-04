@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fatir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    :root {
+        --primary: #6C63FF;
+        --primary-dark: #5a52d5;
+        --secondary: #FF6584;
+        --accent: #43E97B;
+        --bg: #0D0D1A;
+        --bg-card: #1A1A2E;
+        --text-light: #E2E8F0;
+        --text-muted: #94A3B8;
+        --border: rgba(255,255,255,0.08);
+        --glass: rgba(255,255,255,0.05);
+        --glass-border: rgba(255,255,255,0.1);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text-light); font-family: 'Poppins', sans-serif; overflow-x: hidden; line-height: 1.7; }
+
+    /* LOADER */
+    #loader {
+        position: fixed; inset: 0; background: var(--bg);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        z-index: 9999; transition: opacity 0.7s, visibility 0.7s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-logo {
+        font-size: 2.5rem; font-weight: 800; margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        animation: pulse 1.4s ease-in-out infinite;
+    }
+    .loader-bar { width: 220px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+    .loader-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--secondary)); border-radius: 2px; animation: fill 1.5s ease forwards; }
+    @keyframes fill { to { width: 100%; } }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+    /* CANVAS */
+    #bg-canvas { position: fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+
+    /* NAV */
+    nav {
+        position: fixed; top:0; left:0; right:0; z-index:100;
+        padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;
+        transition: all .3s ease;
+    }
+    nav.scrolled { background: rgba(13,13,26,.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+    .nav-logo { font-size: 1.3rem; font-weight: 800; text-decoration: none; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: .9rem; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: var(--text-light); }
+    .nav-cta { background: linear-gradient(135deg, var(--primary), var(--secondary)) !important; color: white !important; padding: .45rem 1.1rem; border-radius: 30px; font-weight: 600 !important; -webkit-text-fill-color: white !important; }
+
+    /* HERO */
+    .hero { position: relative; z-index:1; min-height: 100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: 2rem; padding-top: 80px; }
+    .hero-badge { display:inline-flex; align-items:center; gap:.5rem; background: rgba(108,99,255,.15); border: 1px solid rgba(108,99,255,.3); color: var(--primary); padding:.4rem 1rem; border-radius:30px; font-size:.82rem; font-weight:700; margin-bottom:1.5rem; animation: fadeDown .8s ease both; }
+    .hero h1 { font-size: clamp(2.2rem,5.5vw,4.2rem); font-weight:800; line-height:1.15; margin-bottom:1.2rem; animation: fadeDown .8s ease .1s both; }
+    .hero h1 span { background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .hero p { font-size:1.05rem; color: var(--text-muted); max-width:650px; margin: 0 auto 2.5rem; animation: fadeDown .8s ease .2s both; }
+    .hero-btns { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; animation: fadeDown .8s ease .3s both; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color:#fff; padding:.85rem 1.8rem; border-radius:50px; text-decoration:none; font-weight:700; font-size:.95rem; display:inline-flex; align-items:center; gap:.5rem; border:none; cursor:pointer; box-shadow: 0 10px 30px rgba(108,99,255,.4); transition: all .3s; font-family:'Poppins',sans-serif; }
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(108,99,255,.6); }
+    .btn-outline { background: transparent; color: var(--text-light); padding:.85rem 1.8rem; border-radius:50px; text-decoration:none; font-weight:600; font-size:.95rem; display:inline-flex; align-items:center; gap:.5rem; border:1px solid var(--border); cursor:pointer; transition: all .3s; font-family:'Poppins',sans-serif; backdrop-filter:blur(10px); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: rgba(108,99,255,.08); }
+    .hero-scroll { position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.4rem; color: var(--text-muted); font-size:.78rem; animation: bounce 2s ease-in-out infinite; }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-10px)} }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* STATS */
+    .stats-section { position:relative; z-index:1; padding: 3rem 2rem; }
+    .stats-grid { max-width:900px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1.2rem; }
+    .stat-card { background: var(--glass); border:1px solid var(--glass-border); border-radius:20px; padding:1.8rem 1rem; text-align:center; backdrop-filter:blur(10px); transition: all .3s; }
+    .stat-card:hover { background: rgba(108,99,255,.1); border-color: rgba(108,99,255,.3); transform: translateY(-5px); }
+    .stat-number { font-size:2.4rem; font-weight:800; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; line-height:1; margin-bottom:.4rem; }
+    .stat-label { color: var(--text-muted); font-size:.82rem; font-weight:500; }
+
+    /* SECTION */
+    .section { position:relative; z-index:1; padding: 5rem 2rem; }
+    .section-header { text-align:center; margin-bottom:3rem; }
+    .section-label { display:inline-block; background: rgba(108,99,255,.15); color: var(--primary); padding:.3rem 1rem; border-radius:30px; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:.8rem; }
+    .section h2 { font-size: clamp(1.8rem,4vw,2.6rem); font-weight:800; margin-bottom:.8rem; }
+    .section-desc { color: var(--text-muted); font-size:.95rem; max-width:580px; margin:0 auto; }
+
+    /* CONTROLS */
+    .controls { max-width:1200px; margin:0 auto 2.5rem; display:flex; flex-direction:column; gap:1rem; align-items:center; }
+    .search-wrap { position:relative; width:100%; max-width:580px; }
+    .search-icon { position:absolute; left:1.2rem; top:50%; transform:translateY(-50%); color: var(--text-muted); }
+    .search-input { width:100%; padding:.9rem 1rem .9rem 3rem; background: var(--glass); border:1px solid var(--glass-border); border-radius:50px; color: var(--text-light); font-family:'Poppins',sans-serif; font-size:.92rem; outline:none; transition: all .3s; backdrop-filter:blur(10px); }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus { border-color: var(--primary); background: rgba(108,99,255,.08); box-shadow: 0 0 0 3px rgba(108,99,255,.15); }
+    .filters { display:flex; gap:.6rem; flex-wrap:wrap; justify-content:center; }
+    .filter-btn { padding:.45rem 1.1rem; border-radius:30px; border:1px solid var(--glass-border); background: var(--glass); color: var(--text-muted); font-family:'Poppins',sans-serif; font-size:.82rem; font-weight:500; cursor:pointer; transition: all .25s; backdrop-filter:blur(10px); }
+    .filter-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-btn.active { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-color:transparent; color:#fff; font-weight:600; }
+
+    /* CARDS */
+    .cards-grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:1.5rem; }
+    .card { background: var(--bg-card); border:1px solid var(--border); border-radius:24px; overflow:hidden; transition: all .35s ease; cursor:pointer; display:flex; flex-direction:column; opacity:0; transform:translateY(30px); }
+    .card.visible { opacity:1; transform:translateY(0); }
+    .card:hover { transform:translateY(-8px); border-color: rgba(108,99,255,.4); box-shadow: 0 30px 60px rgba(0,0,0,.4), 0 0 0 1px rgba(108,99,255,.15); }
+    .card-header { height:180px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; background:#111; }
+    .card-bg-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.22; transition: opacity .5s ease, transform .6s ease; }
+    .card:hover .card-bg-img { opacity:.38; transform:scale(1.08); }
+    .card-tint { position:absolute; inset:0; z-index:1; }
+    .card-logo { font-size:2rem; font-weight:800; letter-spacing:2px; z-index:3; color:rgba(255,255,255,.9); text-shadow:0 2px 12px rgba(0,0,0,.6); }
+    .card-type-badge { position:absolute; top:.9rem; right:.9rem; background:rgba(0,0,0,.5); backdrop-filter:blur(10px); color:#fff; padding:.25rem .75rem; border-radius:30px; font-size:.72rem; font-weight:600; z-index:4; }
+    .card-img-credit { position:absolute; bottom:.5rem; left:.7rem; font-size:.6rem; color:rgba(255,255,255,.35); z-index:4; }
+    .card-body { padding:1.4rem; flex-grow:1; display:flex; flex-direction:column; }
+    .prog-badge { display:inline-flex; align-items:center; gap:.3rem; padding:.28rem .8rem; border-radius:30px; font-size:.73rem; font-weight:700; margin-bottom:.75rem; border:1px solid; }
+    .badge-s1 { background:rgba(108,99,255,.12); color:#9b93ff; border-color:rgba(108,99,255,.25); }
+    .badge-d4 { background:rgba(79,195,247,.12); color:#4FC3F7; border-color:rgba(79,195,247,.25); }
+    .badge-d3 { background:rgba(255,179,71,.12); color:#FFB347; border-color:rgba(255,179,71,.25); }
+    .card-title { font-size:1.05rem; font-weight:700; margin-bottom:.25rem; color: var(--text-light); }
+    .card-loc { color: var(--text-muted); font-size:.82rem; margin-bottom:.7rem; display:flex; align-items:center; gap:.3rem; }
+    .card-desc { color: var(--text-muted); font-size:.83rem; line-height:1.65; flex-grow:1; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .card-footer { display:flex; align-items:center; justify-content:space-between; margin-top:1.1rem; padding-top:.9rem; border-top:1px solid var(--border); }
+    .acr { display:flex; align-items:center; gap:.3rem; font-size:.78rem; font-weight:700; }
+    .acr-unggul { color:#43E97B; }
+    .acr-baik-sekali { color:#4FC3F7; }
+    .acr-baik { color:#FFD700; }
+    .detail-btn { background:rgba(108,99,255,.12); color: var(--primary); border:1px solid rgba(108,99,255,.25); padding:.35rem .9rem; border-radius:30px; font-size:.78rem; font-weight:600; cursor:pointer; transition: all .2s; font-family:'Poppins',sans-serif; display:flex; align-items:center; gap:.3rem; }
+    .detail-btn:hover { background: var(--primary); color:#fff; border-color: var(--primary); }
+    .no-results { text-align:center; padding:4rem; color: var(--text-muted); display:none; }
+    .no-results i { font-size:3rem; margin-bottom:1rem; display:block; opacity:.3; }
+
+    /* MODAL */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); backdrop-filter:blur(12px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; opacity:0; visibility:hidden; transition: all .3s; }
+    .modal-overlay.active { opacity:1; visibility:visible; }
+    .modal { background: var(--bg-card); border:1px solid var(--glass-border); border-radius:28px; max-width:720px; width:100%; max-height:90vh; overflow-y:auto; transform:scale(.92) translateY(20px); transition: all .3s; scrollbar-width:thin; scrollbar-color: var(--primary) transparent; }
+    .modal-overlay.active .modal { transform:scale(1) translateY(0); }
+    .modal-head { height:220px; position:relative; display:flex; align-items:flex-end; padding:1.5rem 2rem; overflow:hidden; background:#111; }
+    .modal-bg-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.3; transition: transform .5s; }
+    .modal-overlay.active .modal-bg-img { transform:scale(1.03); }
+    .modal-tint { position:absolute; inset:0; z-index:1; }
+    .modal-head::after { content:''; position:absolute; inset:0; background:linear-gradient(to top, rgba(26,26,46,.95) 0%, rgba(26,26,46,.3) 100%); z-index:2; }
+    .modal-watermark { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:4rem; font-weight:800; letter-spacing:4px; color:rgba(255,255,255,.2); z-index:1; white-space:nowrap; }
+    .modal-head-name { position:relative; z-index:2; font-size:1.45rem; font-weight:800; }
+    .modal-close { position:absolute; top:1rem; right:1rem; width:34px; height:34px; background:rgba(255,255,255,.12); border:none; border-radius:50%; color:#fff; font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10; transition: background .2s; }
+    .modal-close:hover { background:rgba(255,255,255,.22); }
+    .modal-body { padding:1.8rem 2rem 2rem; }
+    .modal-tags { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.4rem; }
+    .modal-tag { padding:.28rem .85rem; border-radius:30px; font-size:.76rem; font-weight:600; border:1px solid; }
+    .modal-sec { margin-bottom:1.4rem; }
+    .modal-sec-title { font-size:.73rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color: var(--primary); margin-bottom:.75rem; }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+    .info-item { background: var(--glass); border:1px solid var(--border); border-radius:12px; padding:.75rem 1rem; }
+    .info-label { font-size:.72rem; color: var(--text-muted); margin-bottom:.2rem; }
+    .info-val { font-size:.88rem; font-weight:600; color: var(--text-light); }
+    .fac-list { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .fac-tag { background:rgba(67,233,123,.08); border:1px solid rgba(67,233,123,.2); color:#43E97B; padding:.28rem .8rem; border-radius:8px; font-size:.78rem; }
+    .modal-web-btn { display:inline-flex; align-items:center; gap:.5rem; background:linear-gradient(135deg, var(--primary), var(--secondary)); color:#fff; text-decoration:none; padding:.75rem 1.4rem; border-radius:30px; font-weight:700; font-size:.88rem; transition: all .3s; margin-top:1rem; }
+    .modal-web-btn:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(108,99,255,.4); }
+
+    /* BACK TO TOP */
+    .btt { position:fixed; bottom:2rem; right:2rem; width:46px; height:46px; background:linear-gradient(135deg, var(--primary), var(--secondary)); color:#fff; border:none; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:100; box-shadow:0 8px 25px rgba(108,99,255,.4); transition: all .3s; opacity:0; visibility:hidden; transform:translateY(20px); }
+    .btt.visible { opacity:1; visibility:visible; transform:translateY(0); }
+    .btt:hover { transform:translateY(-4px); box-shadow:0 12px 35px rgba(108,99,255,.6); }
+
+    /* FOOTER */
+    footer { position:relative; z-index:1; padding:2.5rem 2rem; background:rgba(0,0,0,.4); border-top:1px solid var(--border); text-align:center; }
+    footer p { color: var(--text-muted); font-size:.88rem; }
+
+    /* SCROLL FADE */
+    .sf { opacity:0; transform:translateY(28px); transition: opacity .65s ease, transform .65s ease; }
+    .sf.on { opacity:1; transform:translateY(0); }
+
+    /* RESPONSIVE */
+    @media(max-width:768px) {
+        .nav-links { display:none; }
+        .cards-grid { grid-template-columns:1fr; }
+        .info-grid { grid-template-columns:1fr; }
+        .hero h1 { font-size:2rem; }
+        .stats-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    </style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-logo"><i class="fas fa-film"></i> Kampus yang ada jurusan Animasi</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<canvas id="bg-canvas"></canvas>
+
+<nav id="nav">
+    <a href="#" class="nav-logo">Kampus</a>
+    <ul class="nav-links">
+        <li><a href="#direktori">Direktori</a></li>
+        <li><a href="#stats">Statistik</a></li>
+        <li><a href="#direktori" class="nav-cta">Mulai Eksplorasi</a></li>
+    </ul>
+</nav>
+
+<section class="hero">
+    <div class="hero-badge"><i class="fas fa-star"></i> Data Lengkap 2026 — 15 Kampus Terdaftar</div>
+    <h1>Ini daftar kampus <span>Animasi</span><br>di Indonesia</h1>
+    <p>tinggal cek sajah fatir kampus di Indonesia dengan program Animasi</p>
+    <div class="hero-btns">
+        <a href="#direktori" class="btn-primary"><i class="fas fa-search"></i> Jelajahi Kampus</a>
+        <a href="#stats" class="btn-outline"><i class="fas fa-chart-bar"></i> Lihat Statistik</a>
+    </div>
+    <div class="hero-scroll"><span>Scroll ke bawah</span><i class="fas fa-chevron-down"></i></div>
+</section>
+
+<section class="stats-section" id="stats">
+    <div class="stats-grid">
+        <div class="stat-card sf"><div class="stat-number" data-target="15">0</div><div class="stat-label">Kampus Terdaftar</div></div>
+        <div class="stat-card sf"><div class="stat-number" data-target="11">0</div><div class="stat-label">Kota di Indonesia</div></div>
+        <div class="stat-card sf"><div class="stat-number" data-target="7">0</div><div class="stat-label">Akreditasi Unggul</div></div>
+        <div class="stat-card sf"><div class="stat-number" data-target="4">0</div><div class="stat-label">Kampus Negeri</div></div>
+    </div>
+</section>
+
+<section class="section" id="direktori">
+    <div class="section-header sf">
+        <span class="section-label">Direktori Kampus</span>
+        <h2>Kampus Animasi di Indonesia</h2>
+        <p class="section-desc">Cari dan filter kampus yang paling sesuai dengan tujuan dan preferensimu.</p>
+    </div>
+    <div class="controls">
+        <div class="search-wrap">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" id="searchInput" placeholder="Cari nama kampus, kota, atau provinsi...">
+        </div>
+        <div class="filters" id="filters">
+            <button class="filter-btn active" data-f="all">Semua</button>
+            <button class="filter-btn" data-f="negeri">🏛️ Negeri</button>
+            <button class="filter-btn" data-f="swasta">🏢 Swasta</button>
+            <button class="filter-btn" data-f="s1">S1 / Sarjana</button>
+            <button class="filter-btn" data-f="d4">D4 Terapan</button>
+            <button class="filter-btn" data-f="d3">D3 Vokasi</button>
+            <button class="filter-btn" data-f="jakarta">Jakarta</button>
+            <button class="filter-btn" data-f="bandung">Bandung</button>
+            <button class="filter-btn" data-f="yogyakarta">Yogyakarta</button>
+            <button class="filter-btn" data-f="surabaya">Surabaya</button>
+        </div>
+    </div>
+    <div class="cards-grid" id="grid"></div>
+    <div class="no-results" id="noRes"><i class="fas fa-search"></i><p>Kampus tidak ditemukan. Coba kata kunci lain.</p></div>
+</section>
+
+<footer>
+    <p style="margin-top:.4rem;font-size:.78rem">gatau gabut aja.</p>
+</footer>
+
+<button class="btt" id="btt" onclick="scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-arrow-up"></i></button>
+
+<div class="modal-overlay" id="overlay">
+    <div class="modal" id="modal">
+        <div class="modal-head" id="mHead">
+            <button class="modal-close" id="mClose"><i class="fas fa-times"></i></button>
+            <div class="modal-watermark" id="mWater"></div>
+            <div class="modal-head-name" id="mName"></div>
+        </div>
+        <div class="modal-body" id="mBody"></div>
+    </div>
+</div>
+
+<script>
+/* ==================== DATA ==================== */
+const data = [
+  {id:1,logo:"UMN",img:"https://picsum.photos/seed/umn-multimedia/640/220",nama:"Universitas Multimedia Nusantara",kota:"Tangerang",prov:"Banten",tipe:"swasta",prog:["S1 Film & Animasi"],pt:"s1",akr:"Unggul",biaya:"Rp 15–20 juta / semester",web:"https://umn.ac.id",webLabel:"umn.ac.id",desc:"UMN adalah kampus berbasis multimedia terkemuka di Indonesia. Program Film & Animasi UMN memiliki fasilitas studio standar industri, termasuk motion capture lab dan green screen studio, yang menghasilkan banyak animator dan filmmaker berkarir di level nasional dan internasional.",fac:["Studio Animasi 3D","Motion Capture Lab","Green Screen Studio","Editing Suite","Sound Recording","VFX Lab","Bioskop Kampus"],unggulan:"Ekosistem industri kreatif terlengkap berbasis multimedia",grad:["#005E9D","#0082C8"],tags:["jakarta","s1","swasta"]},
+  {id:2,logo:"BINUS",img:"https://picsum.photos/seed/binus-university/640/220",nama:"Bina Nusantara University",kota:"Jakarta / Alam Sutera",prov:"DKI Jakarta & Banten",tipe:"swasta",prog:["S1 Animasi","S1 DKV (Peminatan Animasi)"],pt:"s1",akr:"Unggul",biaya:"Rp 14–18 juta / semester",web:"https://binus.ac.id",webLabel:"binus.ac.id",desc:"BINUS University adalah salah satu universitas swasta terbaik Indonesia. Program Animasi BINUS menggabungkan seni visual, storytelling, dan teknologi terkini. Tersedia jalur dual degree internasional dengan jaringan alumni industri yang sangat luas.",fac:["Animation Lab","3D Printing Studio","Creative Hub","Digital Media Studio","Character Design Lab","Motion Design Suite"],unggulan:"Jaringan alumni terluas, tersedia program dual degree internasional",grad:["#F2A900","#D4920A"],tags:["jakarta","s1","swasta"]},
+  {id:3,logo:"AMIKOM",img:"https://picsum.photos/seed/amikom-yogyakarta/640/220",nama:"AMIKOM University Yogyakarta",kota:"Yogyakarta",prov:"DI Yogyakarta",tipe:"swasta",prog:["S1 Animasi","D4 Animasi"],pt:"s1",akr:"Baik Sekali",biaya:"Rp 4–8 juta / semester",web:"https://amikom.ac.id",webLabel:"amikom.ac.id",desc:"AMIKOM (dulu STMIK AMIKOM) adalah pionir pendidikan animasi digital di Indonesia. Film animasi Meraih Mimpi (2009) diproduksi dosen dan mahasiswanya — menjadi film animasi Indonesia pertama yang go international. Biaya kuliah sangat terjangkau.",fac:["Animation & VFX Lab","Studio Rekaman","Cloud Computing Lab","Broadcast Studio","Game Development Lab","Greenscreen Room"],unggulan:"Pelopor animasi digital Indonesia, biaya sangat terjangkau",grad:["#E74C3C","#C0392B"],tags:["yogyakarta","s1","d4","swasta"]},
+  {id:4,logo:"ISI YK",img:"https://picsum.photos/seed/isi-yogyakarta-seni/640/220",nama:"Institut Seni Indonesia Yogyakarta",kota:"Bantul",prov:"DI Yogyakarta",tipe:"negeri",prog:["D4 Animasi (Sarjana Terapan)"],pt:"d4",akr:"Baik Sekali",biaya:"UKT Rp 500 rb – 7 juta / semester",web:"https://isi.ac.id",webLabel:"isi.ac.id",desc:"ISI Yogyakarta adalah kampus seni negeri paling bergengsi di Indonesia. Program D4 Animasi sangat menekankan pendekatan artistik dan estetika tinggi, menghasilkan animator dengan kepekaan seni yang luar biasa. Berlokasi di lingkungan budaya Yogyakarta.",fac:["Studio Seni Rupa","Studio Animasi","Perpustakaan Seni","Galeri Pameran","Workshop Kerajinan","Lab Komputer Grafis"],unggulan:"Kampus seni negeri terkemuka, UKT terjangkau, atmosfer seni sangat kuat",grad:["#8E44AD","#6C3483"],tags:["yogyakarta","d4","negeri"]},
+  {id:5,logo:"TEL-U",img:"https://picsum.photos/seed/telkom-university-bandung/640/220",nama:"Telkom University",kota:"Bandung",prov:"Jawa Barat",tipe:"swasta",prog:["D4 Animasi","S1 Kriya (Peminatan Animasi)"],pt:"d4",akr:"Unggul",biaya:"Rp 10–15 juta / semester",web:"https://telkomuniversity.ac.id",webLabel:"telkomuniversity.ac.id",desc:"Telkom University adalah salah satu kampus swasta terbaik Indonesia di bidang teknologi dan industri kreatif. Program animasi di Fakultas Industri Kreatif mengkolaborasikan seni intermedia dengan teknologi digital, game development, dan VR/AR.",fac:["Creative Hub","Animation Lab","Game Dev Studio","VR/AR Lab","Podcast Studio","3D Printing Lab","Incubator Startup Kreatif"],unggulan:"Ekosistem teknologi-seni terpadu, koneksi industri telekomunikasi & digital",grad:["#E31B23","#B71C1C"],tags:["bandung","d4","s1","swasta"]},
+  {id:6,logo:"IKJ",img:"https://picsum.photos/seed/ikj-kesenian-jakarta/640/220",nama:"Institut Kesenian Jakarta",kota:"Jakarta Pusat",prov:"DKI Jakarta",tipe:"swasta",prog:["S1 Televisi & Film (Peminatan Animasi)"],pt:"s1",akr:"Baik",biaya:"Rp 5–10 juta / semester",web:"https://ikj.ac.id",webLabel:"ikj.ac.id",desc:"IKJ adalah pelopor pendidikan seni paling bersejarah di Jakarta. Jurusan Televisi dan Film dengan peminatan animasi melahirkan banyak sineas dan animator berpengaruh Indonesia. Berlokasi di kawasan seni budaya Taman Ismail Marzuki.",fac:["Studio Film","Ruang Editing","Bioskop Mini","Studio Rekam Suara","Lab Komputer","Galeri Pameran"],unggulan:"Warisan seni tertua Jakarta, jaringan seniman dan filmmaker Indonesia",grad:["#2C2C2C","#444444"],tags:["jakarta","s1","swasta"]},
+  {id:7,logo:"UDINUS",img:"https://picsum.photos/seed/udinus-semarang/640/220",nama:"Universitas Dian Nuswantoro",kota:"Semarang",prov:"Jawa Tengah",tipe:"swasta",prog:["S1 DKV (Peminatan Animasi)"],pt:"s1",akr:"Unggul",biaya:"Rp 5–9 juta / semester",web:"https://dinus.ac.id",webLabel:"dinus.ac.id",desc:"UDINUS adalah kampus teknologi dan seni terkemuka di Semarang. Program DKV dengan peminatan animasi menggabungkan desain visual, motion graphic, dan animasi 2D/3D dengan kurikulum berbasis kebutuhan industri kreatif lokal dan nasional.",fac:["Digital Art Lab","Animation Studio","Broadcasting Studio","Creative Space","Co-working Hub"],unggulan:"Akreditasi Unggul dengan biaya kompetitif, kuat di Jawa Tengah",grad:["#16A085","#1ABC9C"],tags:["s1","swasta"]},
+  {id:8,logo:"POLIMEDIA",img:"https://picsum.photos/seed/polimedia-jakarta-kreatif/640/220",nama:"Politeknik Negeri Media Kreatif",kota:"Jakarta Utara",prov:"DKI Jakarta",tipe:"negeri",prog:["D3 Animasi","D4 Animasi"],pt:"d3",akr:"Baik Sekali",biaya:"UKT Rp 1–5 juta / semester",web:"https://polimedia.ac.id",webLabel:"polimedia.ac.id",desc:"PoliMedia Jakarta adalah satu-satunya politeknik negeri yang berfokus pada industri media kreatif di Indonesia. Program D3/D4 Animasi sangat vokasional dan praktis, mempersiapkan lulusan yang langsung siap kerja di studio animasi dan industri media.",fac:["Studio Animasi","Studio Percetakan","Lab Multimedia","Studio Rekam","Ruang Pameran"],unggulan:"Satu-satunya politeknik negeri media kreatif Indonesia, UKT sangat terjangkau",grad:["#003366","#004499"],tags:["jakarta","d3","d4","negeri"]},
+  {id:9,logo:"UNIKOM",img:"https://picsum.photos/seed/unikom-bandung-it/640/220",nama:"Universitas Komputer Indonesia",kota:"Bandung",prov:"Jawa Barat",tipe:"swasta",prog:["S1 DKV (Peminatan Animasi)"],pt:"s1",akr:"Baik Sekali",biaya:"Rp 7–12 juta / semester",web:"https://unikom.ac.id",webLabel:"unikom.ac.id",desc:"UNIKOM Bandung memadukan ilmu komputer dengan desain kreatif dalam program DKV yang kuat. Peminatan animasi berfokus pada motion graphic, animasi 3D, dan desain UI/UX yang relevan dengan kebutuhan industri digital saat ini.",fac:["Digital Media Lab","Animation Studio","Creative Hub","Game Dev Room","Photography Studio"],unggulan:"Teknis-digital kuat, koneksi industri IT Bandung yang luas",grad:["#2C3E50","#3D5166"],tags:["bandung","s1","swasta"]},
+  {id:10,logo:"UC",img:"https://picsum.photos/seed/universitas-ciputra-surabaya/640/220",nama:"Universitas Ciputra Surabaya",kota:"Surabaya",prov:"Jawa Timur",tipe:"swasta",prog:["S1 DKV (Film & Animasi)"],pt:"s1",akr:"Unggul",biaya:"Rp 12–17 juta / semester",web:"https://uc.ac.id",webLabel:"uc.ac.id",desc:"Universitas Ciputra mengusung konsep entrepreneur university, mengintegrasikan semangat wirausaha ke dalam program DKV animasi. Mahasiswa didorong untuk membangun studio animasi dan bisnis kreatif mereka sendiri sejak bangku kuliah.",fac:["Creative Studio","Entrepreneur Hub","Animation Lab","Video Production Studio","Business Incubator","Exhibition Space"],unggulan:"Entrepreneur university — mengintegrasikan bisnis dan seni animasi",grad:["#27AE60","#1E8449"],tags:["surabaya","s1","swasta"]},
+  {id:11,logo:"STIKI",img:"https://picsum.photos/seed/stiki-malang-animasi/640/220",nama:"STIKI Indonesia Malang",kota:"Malang",prov:"Jawa Timur",tipe:"swasta",prog:["S1 Animasi"],pt:"s1",akr:"Baik",biaya:"Rp 4–7 juta / semester",web:"https://stiki-indonesia.ac.id",webLabel:"stiki-indonesia.ac.id",desc:"STIKI Malang memiliki program S1 Animasi yang berdedikasi dengan fokus pada produksi animasi digital, game development, dan motion graphic. Program ini menjadi salah satu yang paling terjangkau dengan kurikulum berbasis industri di Jawa Timur.",fac:["Lab Animasi","Lab Game Development","Lab Desain Grafis","Studio Kreatif"],unggulan:"Program animasi berdedikasi dengan biaya paling terjangkau di Jawa Timur",grad:["#E67E22","#D35400"],tags:["s1","swasta"]},
+  {id:12,logo:"ISI SKA",img:"https://picsum.photos/seed/isi-surakarta-solo-seni/640/220",nama:"Institut Seni Indonesia Surakarta",kota:"Surakarta (Solo)",prov:"Jawa Tengah",tipe:"negeri",prog:["S1 Seni Media Rekam (Animasi)"],pt:"s1",akr:"Baik Sekali",biaya:"UKT Rp 500 rb – 7 juta / semester",web:"https://isi-ska.ac.id",webLabel:"isi-ska.ac.id",desc:"ISI Surakarta berlokasi di jantung budaya Jawa. Program Seni Media Rekam dengan peminatan animasi menggabungkan nilai seni tradisional Indonesia — khususnya budaya Jawa — dengan teknologi animasi modern, menghasilkan karya animasi beridentitas lokal.",fac:["Studio Media Rekam","Lab Komputer Seni","Galeri Seni","Perpustakaan Seni","Workshop Multimedia"],unggulan:"Perpaduan unik seni tradisional Jawa dengan animasi modern di kampus negeri",grad:["#8D6E63","#6D4C41"],tags:["s1","negeri"]},
+  {id:13,logo:"UNPAS",img:"https://picsum.photos/seed/unpas-bandung-pasundan/640/220",nama:"Universitas Pasundan",kota:"Bandung",prov:"Jawa Barat",tipe:"swasta",prog:["S1 DKV (Peminatan Animasi)"],pt:"s1",akr:"Baik Sekali",biaya:"Rp 5–9 juta / semester",web:"https://unpas.ac.id",webLabel:"unpas.ac.id",desc:"Universitas Pasundan adalah salah satu universitas terbesar dan tertua di Jawa Barat. Program DKV memiliki peminatan animasi yang terintegrasi dengan semangat budaya Sunda, menghasilkan desainer kreatif dengan identitas lokal yang kuat.",fac:["Lab DKV","Studio Desain","Ruang Pameran","Lab Komputer Grafis","Workshop Kreatif"],unggulan:"Universitas bersejarah Jawa Barat, semangat budaya Sunda dalam karya animasi",grad:["#1565C0","#1976D2"],tags:["bandung","s1","swasta"]},
+  {id:14,logo:"MERCU BUANA",img:"https://picsum.photos/seed/mercu-buana-jakarta/640/220",nama:"Universitas Mercu Buana",kota:"Jakarta Barat",prov:"DKI Jakarta",tipe:"swasta",prog:["S1 DKV (Animasi & Multimedia)"],pt:"s1",akr:"Unggul",biaya:"Rp 8–13 juta / semester",web:"https://mercubuana.ac.id",webLabel:"mercubuana.ac.id",desc:"Universitas Mercu Buana memiliki program DKV yang kuat di Jakarta Barat dengan peminatan animasi dan multimedia. Dikenal memiliki jaringan alumni yang luas di industri kreatif Jakarta dan menggabungkan teori desain dengan praktik industri nyata.",fac:["Studio Animasi","Lab Multimedia","Broadcasting Studio","Photography Studio","Creative Hub","Exhibition Hall"],unggulan:"Jaringan industri Jakarta yang sangat kuat, akreditasi Unggul",grad:["#C0392B","#962D22"],tags:["jakarta","s1","swasta"]},
+  {id:15,logo:"ESA UNGGUL",img:"https://picsum.photos/seed/esa-unggul-jakarta-dkv/640/220",nama:"Universitas Esa Unggul",kota:"Jakarta Barat",prov:"DKI Jakarta",tipe:"swasta",prog:["S1 DKV (Peminatan Animasi)"],pt:"s1",akr:"Baik Sekali",biaya:"Rp 7–11 juta / semester",web:"https://esaunggul.ac.id",webLabel:"esaunggul.ac.id",desc:"Universitas Esa Unggul Jakarta menawarkan program DKV berfokus pada animasi, branding, dan desain digital. Program ini mengedepankan keseimbangan antara kemampuan visual artistik dan kemampuan teknis produksi digital modern untuk siap industri.",fac:["Lab Komputer Desain","Studio Animasi","Studio Foto","Digital Media Lab","Co-Working Space"],unggulan:"Biaya kompetitif, lokasi strategis Jakarta, fokus industri kreatif digital",grad:["#00796B","#00897B"],tags:["jakarta","s1","swasta"]}
+];
+
+/* ==================== CANVAS ==================== */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let pts = [], mouse = {x:null,y:null};
+
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+function mkPt(){
+  return {
+    x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+    vx:(Math.random()-.5)*.4, vy:(Math.random()-.5)*.4,
+    r: Math.random()*1.8+.4, op: Math.random()*.45+.08,
+    col: Math.random()>.5?'#6C63FF':'#FF6584'
+  };
+}
+function initPts(){ pts=[]; const n=Math.floor(innerWidth*innerHeight/7000); for(let i=0;i<n;i++) pts.push(mkPt()); }
+function drawPts(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0||p.x>canvas.width||p.y<0||p.y>canvas.height) Object.assign(p,mkPt());
+    if(mouse.x){
+      const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.hypot(dx,dy);
+      if(d<110){p.x+=dx/d*1.2;p.y+=dy/d*1.2;}
+    }
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.col; ctx.globalAlpha=p.op; ctx.fill();
+  });
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.hypot(dx,dy);
+    if(d<90){
+      ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y);
+      ctx.strokeStyle='#6C63FF'; ctx.globalAlpha=.05*(1-d/90); ctx.lineWidth=.5; ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1; requestAnimationFrame(drawPts);
+}
+addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+addEventListener('resize',()=>{resize();initPts();});
+resize(); initPts(); drawPts();
+
+/* ==================== LOADER ==================== */
+addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').classList.add('hidden'),1700));
+
+/* ==================== NAV / BTT ==================== */
+const nav=document.getElementById('nav'), btt=document.getElementById('btt');
+addEventListener('scroll',()=>{
+  if(scrollY>80){nav.classList.add('scrolled');btt.classList.add('visible');}
+  else{nav.classList.remove('scrolled');btt.classList.remove('visible');}
+});
+
+/* ==================== INTERSECTION OBSERVER ==================== */
+function countUp(el){
+  const t=parseInt(el.dataset.target); let c=0; const s=t/50;
+  const tm=setInterval(()=>{
+    c+=s; if(c>=t){c=t;clearInterval(tm);}
+    el.textContent=Math.floor(c)+'+';
+  },28);
+}
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('on');
+      e.target.querySelectorAll('.stat-number[data-target]').forEach(countUp);
+      if(e.target.dataset.target) countUp(e.target);
+    }
+  });
+},{threshold:.1});
+document.querySelectorAll('.sf,.section-header').forEach(el=>obs.observe(el));
+
+/* ==================== HELPERS ==================== */
+function acrClass(a){return a==='Unggul'?'acr-unggul':a==='Baik Sekali'?'acr-baik-sekali':'acr-baik';}
+function acrIcon(a){return a==='Unggul'?'fa-star':a==='Baik Sekali'?'fa-certificate':'fa-check-circle';}
+function ptClass(t){return t==='d4'?'badge-d4':t==='d3'?'badge-d3':'badge-s1';}
+
+/* ==================== CARDS ==================== */
+function createCard(k){
+  const el=document.createElement('div');
+  el.className='card';
+  el.innerHTML=`
+    <div class="card-header">
+      <img class="card-bg-img" src="${k.img}" alt="${k.nama}" loading="lazy" onerror="this.style.opacity='0'">
+      <div class="card-tint" style="background:linear-gradient(135deg,${k.grad[0]}d0,${k.grad[1]}e0)"></div>
+      <div class="card-logo">${k.logo}</div>
+      <div class="card-type-badge">${k.tipe==='negeri'?'🏛️ Negeri':'🏢 Swasta'}</div>
+    </div>
+    <div class="card-body">
+      <span class="prog-badge ${ptClass(k.pt)}">${k.prog[0]}</span>
+      <h3 class="card-title">${k.nama}</h3>
+      <p class="card-loc"><i class="fas fa-map-marker-alt"></i> ${k.kota}, ${k.prov}</p>
+      <p class="card-desc">${k.desc}</p>
+      <div class="card-footer">
+        <span class="acr ${acrClass(k.akr)}"><i class="fas ${acrIcon(k.akr)}"></i> ${k.akr}</span>
+        <button class="detail-btn" data-id="${k.id}">Detail <i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>`;
+  el.querySelector('.detail-btn').addEventListener('click',ev=>{ev.stopPropagation();openModal(k.id);});
+  el.addEventListener('click',()=>openModal(k.id));
+  cardObs.observe(el);
+  return el;
+}
+
+const cardObs=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('visible'),i*40);}});
+},{threshold:.05});
+
+function render(arr){
+  const g=document.getElementById('grid'), nr=document.getElementById('noRes');
+  g.innerHTML='';
+  if(!arr.length){nr.style.display='block';return;}
+  nr.style.display='none';
+  arr.forEach(k=>g.appendChild(createCard(k)));
+}
+render(data);
+
+/* ==================== SEARCH & FILTER ==================== */
+let activeF='all', q='';
+function applyFilter(){
+  let r=data;
+  if(q){const lq=q.toLowerCase();r=r.filter(k=>k.nama.toLowerCase().includes(lq)||k.kota.toLowerCase().includes(lq)||k.prov.toLowerCase().includes(lq)||k.logo.toLowerCase().includes(lq));}
+  if(activeF!=='all') r=r.filter(k=>k.tags.includes(activeF));
+  render(r);
+}
+document.getElementById('searchInput').addEventListener('input',e=>{q=e.target.value.trim();applyFilter();});
+document.getElementById('filters').addEventListener('click',e=>{
+  const btn=e.target.closest('.filter-btn');
+  if(!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  activeF=btn.dataset.f;
+  applyFilter();
+});
+
+/* ==================== MODAL ==================== */
+function openModal(id){
+  const k=data.find(x=>x.id===id); if(!k) return;
+  const mHead=document.getElementById('mHead');
+  mHead.style.background='';
+  let mImg=mHead.querySelector('.modal-bg-img');
+  if(!mImg){mImg=document.createElement('img');mImg.className='modal-bg-img';mImg.alt='';mHead.prepend(mImg);}
+  mImg.src=k.img; mImg.onerror=()=>mImg.style.opacity='0'; mImg.style.opacity='.3';
+  let mTint=mHead.querySelector('.modal-tint');
+  if(!mTint){mTint=document.createElement('div');mTint.className='modal-tint';mHead.insertBefore(mTint,mHead.querySelector('.modal-watermark'));}
+  mTint.style.background=`linear-gradient(135deg,${k.grad[0]}c0,${k.grad[1]}d0)`;
+  document.getElementById('mWater').textContent=k.logo;
+  document.getElementById('mName').textContent=k.nama;
+  document.getElementById('mBody').innerHTML=`
+    <div class="modal-tags">
+      ${k.prog.map(p=>`<span class="modal-tag ${ptClass(k.pt)}">${p}</span>`).join('')}
+      <span class="modal-tag" style="background:rgba(255,255,255,.05);color:var(--text-muted);border-color:var(--border)">${k.tipe==='negeri'?'🏛️ Perguruan Tinggi Negeri':'🏢 Perguruan Tinggi Swasta'}</span>
+    </div>
+    <div class="modal-sec">
+      <div class="modal-sec-title"><i class="fas fa-info-circle"></i> Tentang Program</div>
+      <p style="color:var(--text-muted);font-size:.88rem;line-height:1.8">${k.desc}</p>
+    </div>
+    <div class="modal-sec">
+      <div class="modal-sec-title"><i class="fas fa-table"></i> Informasi Penting</div>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">Akreditasi</div><div class="info-val ${acrClass(k.akr)}">${k.akr}</div></div>
+        <div class="info-item"><div class="info-label">Estimasi Biaya</div><div class="info-val">${k.biaya}</div></div>
+        <div class="info-item"><div class="info-label">Lokasi</div><div class="info-val">${k.kota}, ${k.prov}</div></div>
+        <div class="info-item"><div class="info-label">Keunggulan</div><div class="info-val" style="font-size:.8rem;font-weight:500">${k.unggulan}</div></div>
+      </div>
+    </div>
+    <div class="modal-sec">
+      <div class="modal-sec-title"><i class="fas fa-building"></i> Fasilitas</div>
+      <div class="fac-list">${k.fac.map(f=>`<span class="fac-tag"><i class="fas fa-check"></i> ${f}</span>`).join('')}</div>
+    </div>
+    <a href="${k.web}" target="_blank" rel="noopener" class="modal-web-btn"><i class="fas fa-external-link-alt"></i> Kunjungi Website Resmi (${k.webLabel})</a>`;
+  document.getElementById('overlay').classList.add('active');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('active'); document.body.style.overflow=''; }
+document.getElementById('mClose').addEventListener('click',closeModal);
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>
